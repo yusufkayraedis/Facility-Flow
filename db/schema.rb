@@ -10,11 +10,29 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_01_173127) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_01_205303) do
   create_table "facilities", force: :cascade do |t|
     t.string "name"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+  end
+
+  create_table "maintenance_requests", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "location", null: false
+    t.text "description", null: false
+    t.string "category", default: "other", null: false
+    t.string "priority", default: "medium", null: false
+    t.string "status", default: "reported", null: false
+    t.text "resolution_note"
+    t.integer "facility_id", null: false
+    t.integer "reporter_id", null: false
+    t.integer "assignee_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["assignee_id"], name: "index_maintenance_requests_on_assignee_id"
+    t.index ["facility_id"], name: "index_maintenance_requests_on_facility_id"
+    t.index ["reporter_id"], name: "index_maintenance_requests_on_reporter_id"
   end
 
   create_table "users", force: :cascade do |t|
@@ -30,5 +48,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_01_173127) do
     t.index ["facility_id"], name: "index_users_on_facility_id"
   end
 
+  add_foreign_key "maintenance_requests", "facilities"
+  add_foreign_key "maintenance_requests", "users", column: "assignee_id"
+  add_foreign_key "maintenance_requests", "users", column: "reporter_id"
   add_foreign_key "users", "facilities"
 end
