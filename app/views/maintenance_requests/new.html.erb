@@ -1,0 +1,44 @@
+<h1>Report an issue</h1>
+
+<%= form_with model: @maintenance_request do |form| %>
+  <% if @maintenance_request.errors.any? %>
+    <div class="alert alert-danger">
+      <ul class="mb-0">
+        <% @maintenance_request.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <div class="mb-3">
+    <%= form.label :facility_id, "Building", class: "form-label" %>
+    <%= form.collection_select :facility_id, Facility.order(:name), :id, :name,
+                               { prompt: "Choose a building" }, class: "form-select" %>
+  </div>
+  <div class="mb-3">
+    <%= form.label :category, class: "form-label" %>
+    <%= form.select :category, MaintenanceRequest::CATEGORIES.map { |category| [category.capitalize, category] },
+                    {}, class: "form-select" %>
+  </div>
+  <div class="mb-3">
+    <%= form.label :title, class: "form-label" %>
+    <%= form.text_field :title, class: "form-control" %>
+  </div>
+  <div class="mb-3">
+    <%= form.label :location, class: "form-label" %>
+    <%= form.text_field :location, class: "form-control", placeholder: "e.g. 2/F reading room" %>
+  </div>
+  <div class="mb-3">
+    <%= form.label :description, class: "form-label" %>
+    <%= form.text_area :description, rows: 4, class: "form-control" %>
+  </div>
+  <div class="mb-3">
+    <%= form.label :priority, class: "form-label" %>
+    <%= form.select :priority, MaintenanceRequest::PRIORITIES.map { |priority| [priority.capitalize, priority] },
+                    {}, class: "form-select" %>
+  </div>
+
+  <%= form.submit "Submit request", class: "btn btn-primary" %>
+  <%= link_to "Cancel", maintenance_requests_path, class: "btn btn-link" %>
+<% end %>
