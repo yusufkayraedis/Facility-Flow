@@ -68,3 +68,20 @@ end
 Then(/^I should not see a "([^"]*)" button$/) do |label|
   expect(page).not_to have_button(label)
 end
+
+
+When(/^I filter requests by (priority|status) "([^"]*)"$/) do |field, value|
+  visit maintenance_requests_path
+  select value, from: field.capitalize
+  click_button 'Filter'
+end
+
+Then(/^I should (not )?see "([^"]*)" in the request list$/) do |no, text|
+  within('#all-requests') do
+    if no
+      expect(page).not_to have_content(text)
+    else
+      expect(page).to have_content(text)
+    end
+  end
+end
