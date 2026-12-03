@@ -20,3 +20,34 @@ end
 Then(/^the request status should be "([^"]*)"$/) do |status|
   expect(find('#status')).to have_content(status)
 end
+
+
+Given(/^the following requests exist:$/) do |requests_table|
+  requests_table.hashes.each do |row|
+    MaintenanceRequest.create!(title: row['title'],
+                               reporter: User.find_by!(name: row['reporter']),
+                               facility: Facility.find_by!(name: row['facility']),
+                               category: row['category'] || 'electrical',
+                               priority: row['priority'] || 'medium',
+                               location: '2/F reading room',
+                               description: 'Please have a look.')
+  end
+end
+
+Given(/^"([^"]*)" is assigned to "([^"]*)"$/) do |title, name|
+  ticket = MaintenanceRequest.find_by!(title: title)
+  dispatcher = User.find_by!(role: 'dispatcher', facility: ticket.facility)
+  ticket.assign(User.find_by!(name: name), by: dispatcher)
+end
+
+When(/^I assign "([^"]*)" to "([^"]*)"$/) do |title, name|
+  visit maintenance_request_path(MaintenanceRequest.find_by!(title: title))
+  select name, from: 'Assign to'
+  click_button 'Assign'
+end
+
+When(/^I resolve "([^"]*)" with the note "([^"]*)"$/) do |title, note|
+  visit maintenance_request_path(MaintenanceRequest.find_by!(title: title))
+  fill_in 'Resolution note', with: note
+  click_button 'Mark as resolved'
+end
