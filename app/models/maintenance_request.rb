@@ -16,7 +16,43 @@ class MaintenanceRequest < ApplicationRecord
 
   after_create :record_initial_status
 
-    # Who can see which requests
+  def self.with_facility(facility_id)
+    if facility_id.blank?
+      all
+    else
+      where(facility_id: facility_id)
+    end
+  end
+
+  def self.with_category(category)
+    if category.blank?
+      all
+    else
+      where(category: category)
+    end
+  end
+
+  def self.with_priority(priority)
+    if priority.blank?
+      all
+    else
+      where(priority: priority)
+    end
+  end
+
+  def self.with_status(status)
+    if status.blank?
+      all
+    else
+      where(status: status)
+    end
+  end
+
+  def self.waiting_for_assignment
+    where(status: %w[reported reopened])
+  end
+
+  # Who can see which requests
   def self.visible_to(user)
     if user.dispatcher?
       where(facility_id: user.facility_id)

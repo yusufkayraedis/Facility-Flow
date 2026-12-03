@@ -6,9 +6,14 @@ class MaintenanceRequestsController < ApplicationController
 
   # GET /requests
   def index
-    @maintenance_requests = MaintenanceRequest.visible_to(current_user)
-                                              .includes(:facility)
-                                              .order(created_at: :desc)
+    visible = MaintenanceRequest.visible_to(current_user).includes(:facility)
+    @waiting = visible.waiting_for_assignment.order(:created_at) if current_user.dispatcher?
+    @maintenance_requests = visible.with_facility(params[:facility_id])
+                                   .with_category(params[:category])
+                                   .with_priority(params[:priority])
+                                   .with_status(params[:status])
+                                   .order(created_at: :desc)
+    @facilities = current_user.staff? ? [current_user.facility] : Facility.order(:name)
   end
 
   # GET /requests/1
