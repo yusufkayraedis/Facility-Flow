@@ -1,5 +1,5 @@
 class MaintenanceRequestsController < ApplicationController
-  before_action :set_maintenance_request, only: %i[ show ]
+  before_action :set_maintenance_request, only: %i[ show assign resolve ]
 
   # GET /requests
   def index
@@ -8,6 +8,7 @@ class MaintenanceRequestsController < ApplicationController
 
   # GET /requests/1
   def show
+    @technicians = @maintenance_request.technician_options
   end
 
   # GET /requests/new
@@ -23,6 +24,26 @@ class MaintenanceRequestsController < ApplicationController
       redirect_to @maintenance_request, notice: "Request was submitted."
     else
       render :new, status: :unprocessable_entity
+    end
+  end
+
+  # PATCH /requests/1/assign
+  def assign
+    technician = User.find_by(id: params[:assignee_id])
+
+    if @maintenance_request.assign(technician, by: current_user)
+      redirect_to @maintenance_request, notice: "Request was assigned to #{technician.name}."
+    else
+      redirect_to @maintenance_request, alert: @maintenance_request.errors.full_messages.to_sentence
+    end
+  end
+
+  # PATCH /requests/1/resolve
+  def resolve
+    if @maintenance_request.resolve(params[:resolution_note], by: current_user)
+      redirect_to @maintenance_request, notice: "Request was marked as resolved."
+    else
+      redirect_to @maintenance_request, alert: @maintenance_request.errors.full_messages.to_sentence
     end
   end
 

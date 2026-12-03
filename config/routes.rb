@@ -5,7 +5,12 @@ Rails.application.routes.draw do
   post "/login", to: "sessions#create"
   delete "/logout", to: "sessions#destroy", as: "logout"
 
-  resources :maintenance_requests, path: "requests", only: %i[index show new create]
+  resources :maintenance_requests, path: "requests", only: %i[index show new create] do
+    member do
+      patch :assign
+      patch :resolve
+    end
+  end
 
   get "up" => "rails/health#show", as: :rails_health_check
 end

@@ -31,4 +31,44 @@
   <% end %>
 </dl>
 
+<% if current_user.dispatcher_of?(@maintenance_request.facility) && @maintenance_request.assignable? %>
+  <%= form_with url: assign_maintenance_request_path(@maintenance_request), method: :patch, class: "mb-3" do |form| %>
+    <%= form.label :assignee_id, "Assign to", class: "form-label" %>
+    <%= form.select :assignee_id,
+                    @technicians.map { |technician| ["#{technician.name} (#{technician.specialty})", technician.id] },
+                    {}, class: "form-select mb-2" %>
+    <%= form.submit "Assign", class: "btn btn-primary" %>
+  <% end %>
+<% end %>
+
+<% if current_user == @maintenance_request.assignee && @maintenance_request.resolvable? %>
+  <%= form_with url: resolve_maintenance_request_path(@maintenance_request), method: :patch, class: "mb-3" do |form| %>
+    <%= form.label :resolution_note, "Resolution note", class: "form-label" %>
+    <%= form.text_area :resolution_note, rows: 3, class: "form-control mb-2" %>
+    <%= form.submit "Mark as resolved", class: "btn btn-success" %>
+  <% end %>
+<% end %>
+
+<h2 class="h4 mt-4">Status history</h2>
+<table class="table table-sm" id="status-history">
+  <thead>
+    <tr>
+      <th scope="col">When</th>
+      <th scope="col">Change</th>
+      <th scope="col">By</th>
+      <th scope="col">Note</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @maintenance_request.status_changes.each do |change| %>
+      <tr>
+        <td><%= change.created_at.strftime("%Y-%m-%d %H:%M") %></td>
+        <td><%= [change.from_status, change.to_status].compact.join(" → ") %></td>
+        <td><%= change.user.name %></td>
+        <td><%= change.note %></td>
+      </tr>
+    <% end %>
+  </tbody>
+</table>
+
 <%= link_to "Back to requests", maintenance_requests_path %>
