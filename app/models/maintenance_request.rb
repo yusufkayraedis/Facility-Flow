@@ -6,9 +6,71 @@ class MaintenanceRequest < ApplicationRecord
   belongs_to :facility
   belongs_to :reporter, class_name: "User"
   belongs_to :assignee, class_name: "User", optional: true
+  has_many :status_changes, -> { order(:id) }, dependent: :destroy
 
   validates :title, :location, :description, presence: true
   validates :category, inclusion: { in: CATEGORIES }
   validates :priority, inclusion: { in: PRIORITIES }
   validates :status, inclusion: { in: STATUSES }
+  validates :resolution_note, presence: true, if: :resolved?
+
+  after_create :record_initial_status
+
+  def assignable?
+    %w[reported reopened].include?(status)
+  end
+
+  def resolvable?
+    status == "assigned"
+  end
+
+  def resolved?
+    status == "resolved"
+  end
+
+  # Matching technicians come first
+  def technician_options
+    facility.technicians.sort_by { |technician| [technician.specialty == category ? 0 : 1, technician.name] }
+  end
+
+  def assign(technician, by:)
+    errors.clear
+    if !by.dispatcher_of?(facility)
+      errors.add(:base, "Only the dispatcher of this facility can assign requests")
+    elsif !assignable?
+      errors.add(:base, "Only reported or reopened requests can be assigned")
+    elsif technician.nil? || !technician.technician? || !technician.staff_of?(facility)
+      errors.add(:assignee, "must be a technician of this facility")
+    end
+    return false if errors.any?
+
+    change_status("assigned", by, note: "Assigned to #{technician.name}", assignee: technician)
+  end
+
+  def resolve(note, by:)
+    errors.clear
+    if assignee.nil? || by != assignee
+      errors.add(:base, "Only the assigned technician can resolve this request")
+    elsif !resolvable?
+      errors.add(:base, "Only assigned requests can be resolved")
+    end
+    return false if errors.any?
+
+    change_status("resolved", by, note: note, resolution_note: note)
+  end
+
+  private
+
+  def change_status(new_status, user, note: nil, **changes)
+    old_status = status
+    assign_attributes(changes.merge(status: new_status))
+    return false unless save
+
+    status_changes.create!(user: user, from_status: old_status, to_status: new_status, note: note)
+    true
+  end
+
+  def record_initial_status
+    status_changes.create!(user: reporter, to_status: status)
+  end
 end
