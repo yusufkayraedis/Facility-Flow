@@ -28,6 +28,10 @@ class MaintenanceRequest < ApplicationRecord
     status == "resolved"
   end
 
+  def reopenable_by?(user)
+    resolved? && user == reporter
+  end
+
   # Matching technicians come first
   def technician_options
     facility.technicians.sort_by { |technician| [technician.specialty == category ? 0 : 1, technician.name] }
@@ -57,6 +61,18 @@ class MaintenanceRequest < ApplicationRecord
     return false if errors.any?
 
     change_status("resolved", by, note: note, resolution_note: note)
+  end
+
+  def reopen(by:)
+    errors.clear
+    if by != reporter
+      errors.add(:base, "Only the student who reported it can reopen this request")
+    elsif !resolved?
+      errors.add(:base, "Only resolved requests can be reopened")
+    end
+    return false if errors.any?
+
+    change_status("reopened", by)
   end
 
   private

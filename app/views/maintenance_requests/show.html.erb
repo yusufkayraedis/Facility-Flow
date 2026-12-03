@@ -49,6 +49,11 @@
   <% end %>
 <% end %>
 
+<% if @maintenance_request.reopenable_by?(current_user) %>
+  <%= button_to "Reopen request", reopen_maintenance_request_path(@maintenance_request),
+                method: :patch, class: "btn btn-warning mb-3" %>
+<% end %>
+
 <h2 class="h4 mt-4">Status history</h2>
 <table class="table table-sm" id="status-history">
   <thead>
