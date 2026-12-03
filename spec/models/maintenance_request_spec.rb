@@ -4,6 +4,8 @@ describe MaintenanceRequest do
   let(:library) { create(:facility, name: 'University Library') }
   let(:hostel) { create(:facility, name: 'Shaw College Hostel') }
   let(:reporter) { create(:user) }
+  let(:dispatcher) { create(:dispatcher, facility: library) }
+  let(:electrician) { create(:technician, facility: library, specialty: 'electrical') }
   let(:ticket) { create(:maintenance_request, facility: library, reporter: reporter) }
 
   describe 'validations' do
@@ -35,5 +37,93 @@ describe MaintenanceRequest do
 
   it 'starts in the reported state' do
     expect(ticket.status).to eq('reported')
+  end
+
+  describe '#assign' do
+    it 'lets the dispatcher assign a reported request to a technician' do
+      expect(ticket.assign(electrician, by: dispatcher)).to be(true)
+      expect(ticket.reload.status).to eq('assigned')
+      expect(ticket.assignee).to eq(electrician)
+    end
+
+    it 'does not let a technician assign requests' do
+      expect(ticket.assign(electrician, by: electrician)).to be(false)
+      expect(ticket.reload.status).to eq('reported')
+    end
+
+    it 'does not let the dispatcher of another facility assign it' do
+      other_dispatcher = create(:dispatcher, facility: hostel)
+
+      expect(ticket.assign(electrician, by: other_dispatcher)).to be(false)
+    end
+
+    it 'does not let a reporter assign it' do
+      expect(ticket.assign(electrician, by: reporter)).to be(false)
+    end
+
+    it 'only assigns to technicians of the same facility' do
+      hostel_technician = create(:technician, facility: hostel)
+
+      expect(ticket.assign(hostel_technician, by: dispatcher)).to be(false)
+      expect(ticket.assign(dispatcher, by: dispatcher)).to be(false)
+      expect(ticket.errors[:assignee]).to be_present
+    end
+
+    it 'does not assign a request that is already assigned' do
+      ticket.assign(electrician, by: dispatcher)
+
+      expect(ticket.assign(electrician, by: dispatcher)).to be(false)
+    end
+  end
+
+  describe '#resolve' do
+    before { ticket.assign(electrician, by: dispatcher) }
+
+    it 'lets the assigned technician resolve it with a note' do
+      expect(ticket.resolve('Replaced the bulb', by: electrician)).to be(true)
+      expect(ticket.reload.status).to eq('resolved')
+      expect(ticket.resolution_note).to eq('Replaced the bulb')
+    end
+
+    it 'requires a resolution note' do
+      expect(ticket.resolve('', by: electrician)).to be(false)
+      expect(ticket.errors[:resolution_note]).to be_present
+      expect(ticket.reload.status).to eq('assigned')
+    end
+
+    it 'does not let another technician resolve it' do
+      plumber = create(:technician, facility: library, specialty: 'plumbing')
+
+      expect(ticket.resolve('Done', by: plumber)).to be(false)
+    end
+
+    it 'does not let the dispatcher resolve it' do
+      expect(ticket.resolve('Done', by: dispatcher)).to be(false)
+    end
+  end
+
+  it 'cannot resolve a request that is not assigned yet' do
+    expect(ticket.resolve('Done', by: electrician)).to be(false)
+  end
+
+  describe '#technician_options' do
+    it 'lists technicians whose specialty matches the category first' do
+      alice = create(:technician, facility: library, name: 'Alice', specialty: 'plumbing')
+      zoe = create(:technician, facility: library, name: 'Zoe', specialty: 'electrical')
+
+      expect(ticket.technician_options).to eq([zoe, alice])
+    end
+  end
+
+  describe 'status history' do
+    it 'records every status change with who made it and a note' do
+      ticket.assign(electrician, by: dispatcher)
+      ticket.resolve('Fixed the wiring', by: electrician)
+
+      expect(ticket.status_changes.map(&:to_status)).to eq(%w[reported assigned resolved])
+      expect(ticket.status_changes.second.note).to eq("Assigned to #{electrician.name}")
+      expect(ticket.status_changes.last.user).to eq(electrician)
+      expect(ticket.status_changes.last.note).to eq('Fixed the wiring')
+    end
   end
 end
