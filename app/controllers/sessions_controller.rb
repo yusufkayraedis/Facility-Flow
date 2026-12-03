@@ -14,7 +14,7 @@ class SessionsController < ApplicationController
       redirect_to maintenance_requests_path, notice: "Welcome, #{user.name}!"
     else
       flash.now[:alert] = "Invalid email or password."
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_content
     end
   end
 
