@@ -1,35 +1,53 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h1>Maintenance requests</h1>
-  <% if current_user.reporter? %>
+  <% if current_user.dispatcher? %>
+    <h1>Dispatch queue</h1>
+  <% elsif current_user.technician? %>
+    <h1>My tasks</h1>
+  <% else %>
+    <h1>My requests</h1>
     <%= link_to "Report an issue", new_maintenance_request_path, class: "btn btn-success" %>
   <% end %>
 </div>
 
-<% if @maintenance_requests.empty? %>
-  <p>No requests found.</p>
-<% else %>
-  <table class="table table-hover" id="requests-table">
-    <thead>
-      <tr>
-        <th scope="col">Title</th>
-        <th scope="col">Building</th>
-        <th scope="col">Category</th>
-        <th scope="col">Priority</th>
-        <th scope="col">Status</th>
-        <th scope="col">Reported on</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @maintenance_requests.each do |maintenance_request| %>
-        <tr>
-          <td><%= link_to maintenance_request.title, maintenance_request %></td>
-          <td><%= maintenance_request.facility.name %></td>
-          <td><%= maintenance_request.category.capitalize %></td>
-          <td><%= maintenance_request.priority.capitalize %></td>
-          <td><%= maintenance_request.status %></td>
-          <td><%= maintenance_request.created_at.strftime("%Y-%m-%d") %></td>
-        </tr>
-      <% end %>
-    </tbody>
-  </table>
+<% if current_user.dispatcher? %>
+  <section class="mb-4" id="waiting">
+    <h2 class="h5">Waiting for assignment (<%= @waiting.size %>)</h2>
+    <%= render "requests_table", maintenance_requests: @waiting %>
+  </section>
+
+  <h2 class="h5">All requests</h2>
 <% end %>
+
+<%= form_with url: maintenance_requests_path, method: :get, id: "filter_form", class: "row g-2 mb-3" do %>
+  <div class="col-md">
+    <%= label_tag :facility_id, "Building", class: "form-label" %>
+    <%= select_tag :facility_id,
+                   options_from_collection_for_select(@facilities, :id, :name, params[:facility_id].to_i),
+                   include_blank: "All", class: "form-select" %>
+  </div>
+  <div class="col-md">
+    <%= label_tag :category, "Category", class: "form-label" %>
+    <%= select_tag :category,
+                   options_for_select(MaintenanceRequest::CATEGORIES.map { |c| [c.capitalize, c] }, params[:category]),
+                   include_blank: "All", class: "form-select" %>
+  </div>
+  <div class="col-md">
+    <%= label_tag :priority, "Priority", class: "form-label" %>
+    <%= select_tag :priority,
+                   options_for_select(MaintenanceRequest::PRIORITIES.map { |p| [p.capitalize, p] }, params[:priority]),
+                   include_blank: "All", class: "form-select" %>
+  </div>
+  <div class="col-md">
+    <%= label_tag :status, "Status", class: "form-label" %>
+    <%= select_tag :status,
+                   options_for_select(MaintenanceRequest::STATUSES.map { |s| [s.capitalize, s] }, params[:status]),
+                   include_blank: "All", class: "form-select" %>
+  </div>
+  <div class="col-md-auto d-flex align-items-end">
+    <%= submit_tag "Filter", id: "filter_submit", name: nil, class: "btn btn-primary" %>
+  </div>
+<% end %>
+
+<div id="all-requests">
+  <%= render "requests_table", maintenance_requests: @maintenance_requests %>
+</div>

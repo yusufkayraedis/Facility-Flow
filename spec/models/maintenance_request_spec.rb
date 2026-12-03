@@ -179,4 +179,38 @@ describe MaintenanceRequest do
       expect(MaintenanceRequest.visible_to(reporter)).to contain_exactly(ticket)
     end
   end
+
+
+  describe 'filters' do
+    let!(:light) { create(:maintenance_request, facility: library, category: 'electrical', priority: 'high') }
+    let!(:leak) { create(:maintenance_request, facility: hostel, category: 'plumbing', priority: 'low') }
+
+    it 'filters by facility' do
+      expect(MaintenanceRequest.with_facility(library.id)).to contain_exactly(light)
+    end
+
+    it 'filters by category' do
+      expect(MaintenanceRequest.with_category('plumbing')).to contain_exactly(leak)
+    end
+
+    it 'filters by priority' do
+      expect(MaintenanceRequest.with_priority('high')).to contain_exactly(light)
+    end
+
+    it 'filters by status' do
+      light.assign(electrician, by: dispatcher)
+
+      expect(MaintenanceRequest.with_status('assigned')).to contain_exactly(light)
+    end
+
+    it 'ignores a blank filter' do
+      expect(MaintenanceRequest.with_status('')).to contain_exactly(light, leak)
+    end
+
+    it 'finds the requests waiting for the dispatcher' do
+      light.assign(electrician, by: dispatcher)
+
+      expect(MaintenanceRequest.waiting_for_assignment).to contain_exactly(leak)
+    end
+  end
 end
