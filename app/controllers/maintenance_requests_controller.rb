@@ -1,5 +1,5 @@
 class MaintenanceRequestsController < ApplicationController
-  before_action :set_maintenance_request, only: %i[ show assign resolve ]
+  before_action :set_maintenance_request, only: %i[ show assign resolve reopen ]
 
   # GET /requests
   def index
@@ -47,6 +47,15 @@ class MaintenanceRequestsController < ApplicationController
     end
   end
 
+  # PATCH /requests/1/reopen
+  def reopen
+    if @maintenance_request.reopen(by: current_user)
+      redirect_to @maintenance_request, notice: "Request was reopened."
+    else
+      redirect_to @maintenance_request, alert: @maintenance_request.errors.full_messages.to_sentence
+    end
+  end
+  
   private
     def set_maintenance_request
       @maintenance_request = MaintenanceRequest.find(params[:id])

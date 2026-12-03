@@ -51,3 +51,20 @@ When(/^I resolve "([^"]*)" with the note "([^"]*)"$/) do |title, note|
   fill_in 'Resolution note', with: note
   click_button 'Mark as resolved'
 end
+
+
+Given(/^"([^"]*)" was resolved by "([^"]*)"$/) do |title, name|
+  ticket = MaintenanceRequest.find_by!(title: title)
+  technician = User.find_by!(name: name)
+  ticket.assign(technician, by: User.find_by!(role: 'dispatcher', facility: ticket.facility))
+  ticket.resolve('Replaced the bulb', by: technician)
+end
+
+When(/^I reopen "([^"]*)"$/) do |title|
+  visit maintenance_request_path(MaintenanceRequest.find_by!(title: title))
+  click_button 'Reopen request'
+end
+
+Then(/^I should not see a "([^"]*)" button$/) do |label|
+  expect(page).not_to have_button(label)
+end

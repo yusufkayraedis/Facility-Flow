@@ -9,6 +9,7 @@ Rails.application.routes.draw do
     member do
       patch :assign
       patch :resolve
+      patch :reopen
     end
   end
 

@@ -126,4 +126,34 @@ describe MaintenanceRequest do
       expect(ticket.status_changes.last.note).to eq('Fixed the wiring')
     end
   end
+
+
+  describe '#reopen' do
+    before do
+      ticket.assign(electrician, by: dispatcher)
+      ticket.resolve('Replaced the bulb', by: electrician)
+    end
+
+    it 'lets the original reporter reopen a resolved request' do
+      expect(ticket.reopen(by: reporter)).to be(true)
+      expect(ticket.reload.status).to eq('reopened')
+    end
+
+    it 'does not let another reporter reopen it' do
+      expect(ticket.reopen(by: create(:user))).to be(false)
+      expect(ticket.reload.status).to eq('resolved')
+    end
+
+    it 'does not let staff reopen it' do
+      expect(ticket.reopen(by: electrician)).to be(false)
+      expect(ticket.reopen(by: dispatcher)).to be(false)
+    end
+
+    it 'goes back to the dispatcher, who can assign it again' do
+      ticket.reopen(by: reporter)
+
+      expect(ticket.assignable?).to be(true)
+      expect(ticket.assign(electrician, by: dispatcher)).to be(true)
+    end
+  end
 end
