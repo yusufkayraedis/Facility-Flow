@@ -156,4 +156,27 @@ describe MaintenanceRequest do
       expect(ticket.assign(electrician, by: dispatcher)).to be(true)
     end
   end
+
+  describe '.visible_to' do
+    before do
+      ticket
+      create(:maintenance_request, facility: hostel)
+    end
+
+    it 'shows the dispatcher every request of their own facility' do
+      expect(MaintenanceRequest.visible_to(dispatcher)).to contain_exactly(ticket)
+    end
+
+    it 'shows a technician only the requests assigned to them' do
+      expect(MaintenanceRequest.visible_to(electrician)).to be_empty
+
+      ticket.assign(electrician, by: dispatcher)
+
+      expect(MaintenanceRequest.visible_to(electrician)).to contain_exactly(ticket)
+    end
+
+    it 'shows reporters only their own requests' do
+      expect(MaintenanceRequest.visible_to(reporter)).to contain_exactly(ticket)
+    end
+  end
 end
