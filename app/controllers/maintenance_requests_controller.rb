@@ -1,9 +1,14 @@
 class MaintenanceRequestsController < ApplicationController
   before_action :set_maintenance_request, only: %i[ show assign resolve reopen ]
+  before_action :require_reporter, only: %i[ new create ]
+  before_action :require_dispatcher, only: %i[ assign ]
+  before_action :require_technician, only: %i[ resolve ]
 
   # GET /requests
   def index
-    @maintenance_requests = MaintenanceRequest.includes(:facility).order(created_at: :desc)
+    @maintenance_requests = MaintenanceRequest.visible_to(current_user)
+                                              .includes(:facility)
+                                              .order(created_at: :desc)
   end
 
   # GET /requests/1
@@ -23,7 +28,7 @@ class MaintenanceRequestsController < ApplicationController
     if @maintenance_request.save
       redirect_to @maintenance_request, notice: "Request was submitted."
     else
-      render :new, status: :unprocessable_entity
+      render :new, status: :unprocessable_content
     end
   end
 
@@ -55,10 +60,24 @@ class MaintenanceRequestsController < ApplicationController
       redirect_to @maintenance_request, alert: @maintenance_request.errors.full_messages.to_sentence
     end
   end
-  
+
   private
+    # Users can only open requests they are allowed to see
     def set_maintenance_request
-      @maintenance_request = MaintenanceRequest.find(params[:id])
+      @maintenance_request = MaintenanceRequest.visible_to(current_user).find_by(id: params[:id])
+      redirect_to maintenance_requests_path, alert: "Request not found." if @maintenance_request.nil?
+    end
+
+    def require_reporter
+      redirect_to maintenance_requests_path, alert: "Only students can submit requests." unless current_user.reporter?
+    end
+
+    def require_dispatcher
+      redirect_to maintenance_requests_path, alert: "Only the dispatcher can assign requests." unless current_user.dispatcher?
+    end
+
+    def require_technician
+      redirect_to maintenance_requests_path, alert: "Only technicians can resolve requests." unless current_user.technician?
     end
 
     def maintenance_request_params

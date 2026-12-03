@@ -16,6 +16,17 @@ class MaintenanceRequest < ApplicationRecord
 
   after_create :record_initial_status
 
+    # Who can see which requests
+  def self.visible_to(user)
+    if user.dispatcher?
+      where(facility_id: user.facility_id)
+    elsif user.technician?
+      where(facility_id: user.facility_id, assignee_id: user.id)
+    else
+      where(reporter_id: user.id)
+    end
+  end
+
   def assignable?
     %w[reported reopened].include?(status)
   end
