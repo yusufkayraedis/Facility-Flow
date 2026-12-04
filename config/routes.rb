@@ -11,6 +11,7 @@ Rails.application.routes.draw do
       patch :resolve
       patch :reopen
     end
+    resources :messages, only: %i[create]
   end
 
   get "up" => "rails/health#show", as: :rails_health_check

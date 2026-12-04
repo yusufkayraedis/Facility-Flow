@@ -54,26 +54,33 @@
                 method: :patch, class: "btn btn-warning mb-3" %>
 <% end %>
 
-<h2 class="h4 mt-4">Status history</h2>
-<table class="table table-sm" id="status-history">
-  <thead>
-    <tr>
-      <th scope="col">When</th>
-      <th scope="col">Change</th>
-      <th scope="col">By</th>
-      <th scope="col">Note</th>
-    </tr>
-  </thead>
-  <tbody>
-    <% @maintenance_request.status_changes.each do |change| %>
-      <tr>
-        <td><%= change.created_at.strftime("%Y-%m-%d %H:%M") %></td>
-        <td><%= [change.from_status, change.to_status].compact.join(" → ") %></td>
-        <td><%= change.user.name %></td>
-        <td><%= change.note %></td>
-      </tr>
-    <% end %>
-  </tbody>
-</table>
+<h2 class="h4 mt-4">History</h2>
+<ol class="list-unstyled" id="timeline">
+  <% @maintenance_request.timeline.each do |entry| %>
+    <li class="timeline-entry mb-3 <%= "message-entry" if entry.is_a?(Message) %>">
+      <div class="small text-muted">
+        <%= entry.created_at.strftime("%Y-%m-%d %H:%M") %> · <%= entry.user.name %>
+      </div>
+      <% if entry.is_a?(Message) %>
+        <div><%= entry.body %></div>
+      <% else %>
+        <div>
+          Status: <%= [entry.from_status, entry.to_status].compact.join(" → ") %>
+          <% if entry.note.present? %>
+            · <%= entry.note %>
+          <% end %>
+        </div>
+      <% end %>
+    </li>
+  <% end %>
+</ol>
+
+<% if @maintenance_request.participant?(current_user) %>
+  <%= form_with url: maintenance_request_messages_path(@maintenance_request), class: "mb-4" do |form| %>
+    <%= form.label :body, "Write a message", class: "form-label" %>
+    <%= form.text_area :body, rows: 3, class: "form-control mb-2" %>
+    <%= form.submit "Send message", class: "btn btn-primary" %>
+  <% end %>
+<% end %>
 
 <%= link_to "Back to requests", maintenance_requests_path %>
