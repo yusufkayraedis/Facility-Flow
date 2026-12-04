@@ -85,3 +85,14 @@ Then(/^I should (not )?see "([^"]*)" in the request list$/) do |no, text|
     end
   end
 end
+
+
+When(/^I send the message "([^"]*)" on "([^"]*)"$/) do |body, title|
+  visit maintenance_request_path(MaintenanceRequest.find_by!(title: title))
+  fill_in 'Write a message', with: body
+  click_button 'Send message'
+end
+
+Then(/^I should see "([^"]*)" before "([^"]*)" in the history$/) do |e1, e2|
+  expect(find('#timeline').text).to match(/#{Regexp.escape(e1)}.*#{Regexp.escape(e2)}/m)
+end
