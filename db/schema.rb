@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_12_03_123057) do
+ActiveRecord::Schema[7.1].define(version: 2026_12_04_161420) do
   create_table "facilities", force: :cascade do |t|
     t.string "name"
     t.datetime "created_at", null: false
@@ -33,6 +33,16 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_123057) do
     t.index ["assignee_id"], name: "index_maintenance_requests_on_assignee_id"
     t.index ["facility_id"], name: "index_maintenance_requests_on_facility_id"
     t.index ["reporter_id"], name: "index_maintenance_requests_on_reporter_id"
+  end
+
+  create_table "messages", force: :cascade do |t|
+    t.integer "maintenance_request_id", null: false
+    t.integer "user_id", null: false
+    t.text "body"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["maintenance_request_id"], name: "index_messages_on_maintenance_request_id"
+    t.index ["user_id"], name: "index_messages_on_user_id"
   end
 
   create_table "status_changes", force: :cascade do |t|
@@ -63,6 +73,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_12_03_123057) do
   add_foreign_key "maintenance_requests", "facilities"
   add_foreign_key "maintenance_requests", "users", column: "assignee_id"
   add_foreign_key "maintenance_requests", "users", column: "reporter_id"
+  add_foreign_key "messages", "maintenance_requests"
+  add_foreign_key "messages", "users"
   add_foreign_key "status_changes", "maintenance_requests"
   add_foreign_key "status_changes", "users"
   add_foreign_key "users", "facilities"
