@@ -30,3 +30,8 @@ group :test do
   gem "capybara"
   gem "simplecov", require: false
 end
+
+# Heroku uses PostgreSQL
+group :production do
+  gem "pg"
+end
