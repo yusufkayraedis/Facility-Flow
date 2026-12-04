@@ -1,15 +1,64 @@
 /*
- * This is a manifest file that'll be compiled into application.css, which will include all the files
- * listed below.
- *
- * Any CSS (and SCSS, if configured) file within this directory, lib/assets/stylesheets, or any plugin's
- * vendor/assets/stylesheets directory can be referenced here using a relative path.
- *
- * You're free to add application-wide styles to this file and they'll appear at the bottom of the
- * compiled file so the styles you add here take precedence over styles defined in any other CSS
- * files in this directory. Styles in this file should be added after the last require_* statement.
- * It is generally better to create a new file per style scope.
- *
  *= require_tree .
  *= require_self
  */
+
+:root {
+  --ff-purple: #5b2c83;
+  --ff-purple-dark: #43205f;
+  --ff-purple-light: #f4eff9;
+  --ff-purple-border: #d9c9e8;
+}
+
+body {
+  background-color: #fff;
+}
+
+h1,
+h2 {
+  color: var(--ff-purple-dark);
+}
+
+a {
+  color: var(--ff-purple);
+}
+
+.navbar-ff {
+  background-color: var(--ff-purple);
+}
+
+.navbar-ff .navbar-brand,
+.navbar-ff .navbar-text {
+  color: #fff;
+}
+
+.btn-primary {
+  --bs-btn-bg: var(--ff-purple);
+  --bs-btn-border-color: var(--ff-purple);
+  --bs-btn-hover-bg: var(--ff-purple-dark);
+  --bs-btn-hover-border-color: var(--ff-purple-dark);
+  --bs-btn-active-bg: var(--ff-purple-dark);
+  --bs-btn-active-border-color: var(--ff-purple-dark);
+}
+
+.badge.bg-primary {
+  background-color: var(--ff-purple) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ff-purple);
+  box-shadow: 0 0 0 0.2rem rgba(91, 44, 131, 0.2);
+}
+
+.timeline-entry {
+  border-left: 3px solid var(--ff-purple);
+  padding-left: 12px;
+}
+
+.timeline-entry.message-entry {
+  border-left-color: var(--ff-purple-border);
+  background-color: var(--ff-purple-light);
+  padding: 8px 12px;
+  border-radius: 4px;
+}
