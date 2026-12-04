@@ -7,6 +7,7 @@ class MaintenanceRequest < ApplicationRecord
   belongs_to :reporter, class_name: "User"
   belongs_to :assignee, class_name: "User", optional: true
   has_many :status_changes, -> { order(:id) }, dependent: :destroy
+  has_many :messages, -> { order(:id) }, dependent: :destroy
 
   validates :title, :location, :description, presence: true
   validates :category, inclusion: { in: CATEGORIES }
@@ -82,6 +83,17 @@ class MaintenanceRequest < ApplicationRecord
   # Matching technicians come first
   def technician_options
     facility.technicians.sort_by { |technician| [technician.specialty == category ? 0 : 1, technician.name] }
+  end
+
+
+  # People who can write messages on this request
+  def participant?(user)
+    user == reporter || user == assignee || user.dispatcher_of?(facility)
+  end
+
+  # Status changes and messages, oldest first
+  def timeline
+    (status_changes.includes(:user) + messages.includes(:user)).sort_by(&:created_at)
   end
 
   def assign(technician, by:)
