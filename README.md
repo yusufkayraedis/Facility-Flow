@@ -170,5 +170,6 @@ I used AI tools, as the course allows.
    - Helped me debug and fix CI and deployment issues.
    - Assisted with terminal commands and CLI usage.
    - Helped me write the first draft of this README.
+   - Created the voice-over for the demo video with a text-to-speech model.
 
 I chose the features, created the files, ran all commands and tests, and made all commits and pull requests myself.
